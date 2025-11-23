@@ -1,0 +1,31 @@
+# Deep Learning and Voltage Fingerprinting for CAN Intrusion Detection
+# Python Dependencies for Voltage-based Intrusion Detection System
+
+# Core scientific computing
+numpy>=1.21.0
+pandas>=1.3.0
+scipy>=1.7.0
+
+# Machine learning and preprocessing
+scikit-learn>=1.0.0
+pywavelets>=1.1.1
+
+# Deep learning (for integration with existing components)
+tensorflow>=2.8.0
+torch>=1.11.0
+torchvision>=0.12.0
+
+# Data visualization (for analysis)
+matplotlib>=3.5.0
+seaborn>=0.11.0
+
+# Utilities
+tqdm>=4.64.0
+logging>=0.4.9.6
+
+# Development and testing
+pytest>=7.0.0
+jupyter>=1.0.0
+
+# Optional: For advanced signal processing
+librosa>=0.9.0
