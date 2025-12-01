@@ -79,6 +79,66 @@ Our solution leverages the fact that each ECU has unique **voltage characteristi
 
 ## Mathematical Foundation
 
+### Raw Voltage Data Generation Process
+
+**Synthetic ECU Voltage Signal Generation:**
+
+The raw voltage data was generated using realistic ECU hardware characteristics to create authentic voltage signatures for 6 different ECU types:
+
+```python
+# ECU Hardware Parameters (based on automotive specifications)
+ECU_PARAMETERS = {
+    'Engine_ECU':       {'voltage': 5.0V, 'noise': 0.05V, 'freq': 60.0Hz},
+    'ABS_ECU':         {'voltage': 4.8V, 'noise': 0.12V, 'freq': 65.0Hz},
+    'Transmission_ECU': {'voltage': 5.2V, 'noise': 0.08V, 'freq': 55.0Hz},
+    'Airbag_ECU':      {'voltage': 5.1V, 'noise': 0.06V, 'freq': 50.0Hz},
+    'Climate_ECU':     {'voltage': 4.9V, 'noise': 0.09V, 'freq': 58.0Hz},
+    'BCM_ECU':         {'voltage': 4.95V, 'noise': 0.07V, 'freq': 62.0Hz}
+}
+```
+
+**Signal Generation Mathematics:**
+
+For each ECU type, voltage signals were generated using the following mathematical model:
+
+```
+V(t) = V_base + A * sin(2π * f * t) + η(t) + δ_manufacturing
+
+Where:
+V(t)              = Voltage at time t
+V_base            = Base operating voltage (ECU-specific: 4.8V - 5.2V)
+A                 = Amplitude of switching pattern (0.3V)
+f                 = Switching frequency (ECU-specific: 50Hz - 65Hz)
+t                 = Time vector (0 to 5 seconds)
+η(t)              = Gaussian noise ~ N(0, σ_noise²)
+δ_manufacturing   = Manufacturing variation ~ U(-0.05V, +0.05V)
+```
+
+**Data Generation Parameters:**
+- **Sampling Rate**: 1000 Hz (1 sample per millisecond)
+- **Signal Duration**: 5 seconds per sample
+- **Samples per Signal**: 5000 voltage measurements
+- **Variations per ECU**: 10 different signal instances
+- **Total Dataset Size**: 300,000 voltage measurements (6 ECUs × 10 variations × 5000 samples)
+
+**Manufacturing Variations Modeling:**
+```python
+# Realistic manufacturing tolerances
+base_voltage_variation = ±50mV     # Component tolerance
+noise_level_variation = ±10mV      # Environmental variation  
+frequency_variation = ±2Hz         # Crystal oscillator tolerance
+```
+
+**Hardware Noise Characteristics:**
+- **Engine ECU**: Low noise (0.05V) - protected environment
+- **ABS ECU**: High noise (0.12V) - harsh wheel/brake environment
+- **Transmission ECU**: Medium noise (0.08V) - moderate environment
+- **Airbag ECU**: Low noise (0.06V) - safety-critical, shielded
+- **Climate ECU**: Medium noise (0.09V) - variable load conditions
+- **BCM ECU**: Low-medium noise (0.07V) - body control module
+
+This generation process creates **realistic voltage fingerprints** that capture the unique electrical characteristics each ECU type would exhibit in real automotive systems.
+
 ### Feature Extraction Pipeline (20 dimensions: 5 groups × 4 features each)
 
 **Group 1: Voltage Levels (4 dimensions):**
