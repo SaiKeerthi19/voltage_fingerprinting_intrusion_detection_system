@@ -1,5 +1,5 @@
-# Deep Learning and Voltage Fingerprinting for CAN Intrusion Detection
-# Python Dependencies for Voltage-based Intrusion Detection System
+# Voltage Fingerprinting for CAN Intrusion Detection
+# Python Dependencies for Voltage Fingerprinting System
 
 # Core scientific computing
 numpy>=1.21.0
@@ -9,6 +9,14 @@ scipy>=1.7.0
 # Machine learning and preprocessing
 scikit-learn>=1.0.0
 pywavelets>=1.1.1
+
+# Advanced integration and fusion
+# Note: Fusion system uses scikit-learn ensemble methods:
+# - RandomForestClassifier for base learning
+# - GradientBoostingClassifier for ensemble diversity  
+# - LogisticRegression for meta-classification
+# - StandardScaler for feature normalization
+# - Comprehensive metrics for evaluation
 
 # Deep learning (for integration with existing components)
 tensorflow>=2.8.0
