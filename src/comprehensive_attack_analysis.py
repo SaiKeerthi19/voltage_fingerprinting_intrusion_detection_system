@@ -430,6 +430,58 @@ class ComprehensiveAttackAnalyzer:
         
         return varied_signal
     
+    def calculate_attack_sophistication_score(self, attack_type):
+        """Calculate Attack Sophistication Score (0-100) based on multiple factors"""
+        attack_data = self.attack_results[self.attack_results['attack_type'] == attack_type]
+        
+        if len(attack_data) == 0:
+            return 0
+        
+        # Component 1: Detection Evasion (40% weight) - how close to detection threshold
+        detection_threshold = 0.75
+        confidence_scores = attack_data['confidence'].values
+        evasion_scores = 1 - np.abs(confidence_scores - detection_threshold) / detection_threshold
+        evasion_component = np.mean(evasion_scores) * 40
+        
+        # Component 2: Signal Realism (30% weight) - how close to legitimate patterns
+        voltage_deviations = attack_data['voltage_mean_deviation'].values
+        freq_deviations = attack_data['freq_deviation'].values
+        
+        # Normalize deviations (lower = more realistic = higher sophistication)
+        max_voltage_dev = 0.5  # Expected max deviation
+        max_freq_dev = 20.0    # Expected max deviation
+        
+        voltage_realism = 1 - np.clip(np.mean(voltage_deviations) / max_voltage_dev, 0, 1)
+        freq_realism = 1 - np.clip(np.mean(freq_deviations) / max_freq_dev, 0, 1)
+        realism_component = ((voltage_realism + freq_realism) / 2) * 30
+        
+        # Component 3: Consistency (20% weight) - attack pattern consistency
+        confidence_consistency = 1 - (np.std(confidence_scores) / (np.mean(confidence_scores) + 1e-8))
+        consistency_component = max(0, confidence_consistency) * 20
+        
+        # Component 4: False Positive Risk (10% weight) - similarity to legitimate variation
+        if attack_type == 'legitimate_variation':
+            false_positive_component = 10  # Max score for legitimate variations
+        else:
+            # Higher confidence = more likely to be mistaken as legitimate
+            false_positive_component = np.mean(confidence_scores) * 10
+        
+        # Combine components
+        total_score = evasion_component + realism_component + consistency_component + false_positive_component
+        
+        return min(100, max(0, total_score))
+    
+    def get_sophistication_label(self, score):
+        """Get interpretation label for sophistication score"""
+        if score >= 80:
+            return "Highly Sophisticated"
+        elif score >= 60:
+            return "Moderately Sophisticated"
+        elif score >= 40:
+            return "Basic Attack"
+        else:
+            return "Easily Detectable"
+    
     def create_attack_detection_plots(self):
         """Create comprehensive attack detection visualization"""
         print("📊 Creating attack detection plots...")
@@ -443,7 +495,7 @@ class ComprehensiveAttackAnalyzer:
         colors = ['red', 'orange', 'darkred', 'blue']  # Added blue for legitimate_variation
         
         bars = ax1.bar(range(len(detection_rates)), detection_rates.values, 
-                      color=colors, alpha=0.8)
+                      color=colors[:len(detection_rates)], alpha=0.8)
         ax1.set_title('Attack Detection Success Rate')
         ax1.set_xlabel('Attack Type')
         ax1.set_ylabel('Detection Rate')
@@ -507,25 +559,45 @@ class ComprehensiveAttackAnalyzer:
             ax4.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.02, 
                     f'{rate:.1%}', ha='center', va='bottom', fontweight='bold')
         
-        # Plot 5: Attack complexity analysis
+        # Plot 5: Attack sophistication analysis (REPLACED empty variance plot)
         ax5 = axes[1, 1]
-        complexity_data = []
+        sophistication_scores = []
         attack_labels = []
+        sophistication_colors = []
         
         for attack_type in self.attack_results['attack_type'].unique():
-            attack_subset = self.attack_results[self.attack_results['attack_type'] == attack_type]
-            # Use confidence variance as complexity measure
-            complexity = attack_subset['confidence'].var()
-            complexity_data.append(complexity)
+            score = self.calculate_attack_sophistication_score(attack_type)
+            sophistication_scores.append(score)
             attack_labels.append(attack_type.replace('_', ' '))
+            
+            # Color based on sophistication level
+            if score >= 80:
+                sophistication_colors.append('darkred')  # Highly sophisticated
+            elif score >= 60:
+                sophistication_colors.append('orange')   # Moderately sophisticated
+            elif score >= 40:
+                sophistication_colors.append('yellow')   # Basic attack
+            else:
+                sophistication_colors.append('green')    # Easily detectable
         
-        ax5.bar(range(len(complexity_data)), complexity_data, color=['red', 'orange', 'darkred'], alpha=0.8)
-        ax5.set_title('Attack Complexity (Confidence Variance)')
+        bars = ax5.bar(range(len(sophistication_scores)), sophistication_scores, 
+                      color=sophistication_colors, alpha=0.8)
+        ax5.set_title('Attack Sophistication Analysis')
         ax5.set_xlabel('Attack Type')
-        ax5.set_ylabel('Confidence Variance')
+        ax5.set_ylabel('Sophistication Score (0-100)')
         ax5.set_xticks(range(len(attack_labels)))
         ax5.set_xticklabels(attack_labels, rotation=45)
+        ax5.set_ylim(0, 105)
         ax5.grid(True, alpha=0.3)
+        
+        # Add score labels and sophistication level on bars
+        for i, (bar, score) in enumerate(zip(bars, sophistication_scores)):
+            ax5.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 2, 
+                    f'{score:.0f}', ha='center', va='bottom', fontweight='bold')
+            label = self.get_sophistication_label(score)
+            ax5.text(bar.get_x() + bar.get_width()/2, bar.get_height()/2, 
+                    label, ha='center', va='center', fontsize=8, fontweight='bold', 
+                    rotation=90, color='white')
         
         # Plot 6: Overall system performance
         ax6 = axes[1, 2]
